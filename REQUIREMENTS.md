@@ -14,7 +14,7 @@ Provide a one-screen European roulette simulator for a Golden Casino party. Play
 | FR-04 | For a standard spin, rotate the wheel and ball in opposite directions and slow them down smoothly. The complete spin takes approximately 8 seconds. |
 | FR-05 | In the final 2.6–3 seconds, show the ball leaving the outer track, slowing continuously as it makes smaller hops over the dividers, and rolling deeper into the winning pocket. Vary the descent, speed, and bounce heights. Keep the ball visible throughout the landing. |
 | FR-06 | Once the ball has settled, highlight its pocket and reveal the matching number in large animated digits at the center of the wheel. Show the pocket color and its name with the number. Keep the result visible until the next spin and announce it once to assistive technology. |
-| FR-07 | After each result, play a Russian dealer call with the winning number, color, and even or odd. Call zero «Зеро, зелёное». The **Звук** switch controls playback and remembers the setting where storage is available. |
+| FR-07 | After each result, play a Russian dealer call with the winning number and color. Call zero «Зеро, зелёное». The **Звук** switch controls playback and remembers the setting where storage is available. |
 
 ## Interface and distribution requirements
 
@@ -36,4 +36,4 @@ Provide a one-screen European roulette simulator for a Golden Casino party. Play
 - Start a second spin after the result appears. The previous result clears and the ball leaves its previous resting position.
 - Check portrait and landscape widths with a phone or a browser’s device preview. The wheel and button remain in view. On a TV, confirm the controls are readable and reachable with the intended remote.
 - Use the keyboard to activate the button, then enable the operating system’s reduced-motion setting and check that the result appears immediately.
-- With sound enabled, check that the dealer calls the winning number, color, and even or odd after the ball settles. Turn sound off during a call and confirm it stops. Start another spin and verify the result still appears silently.
+- With sound enabled, check that the dealer calls the winning number and color after the ball settles. Turn sound off during a call and confirm it stops. Start another spin and verify the result still appears silently.
