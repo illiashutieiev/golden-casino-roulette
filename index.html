@@ -452,6 +452,8 @@
       const step = turn / numbers.length;
       const top = -Math.PI / 2;
       const trackRadius = 248;
+      const dividerTipRadius = 201;
+      const pocketMouthRadius = 195;
       const pocketRadius = 176;
 
       const stage = document.getElementById("wheel-stage");
@@ -476,9 +478,7 @@
         ballAngle: top,
         radius: trackRadius,
         lift: 0,
-        winner: null,
-        divider: top,
-        contenderGlow: 0
+        winner: null
       };
       let activeSpin = null;
       let previousLanding = null;
@@ -585,10 +585,6 @@
         return amount * amount * (3 - 2 * amount);
       }
 
-      function easeOut(amount) {
-        return amount * (2 - amount);
-      }
-
       function radial(ctx, inner, outer, stops) {
         const gradient = ctx.createRadialGradient(0, 0, inner, 0, 0, outer);
         stops.forEach(function (stop) { gradient.addColorStop(stop[0], stop[1]); });
@@ -682,7 +678,7 @@
           const angle = sectorAngle(index);
           const colors = fills[pocketColor(number)];
           wedge(ctx, angle, 200.5, 229.5, colors.label);
-          wedge(ctx, angle, 156, 201, colors.pocket);
+          wedge(ctx, angle, 156, dividerTipRadius, colors.pocket);
 
           ctx.save();
           ctx.rotate(angle - step / 2);
@@ -798,26 +794,6 @@
         ctx.shadowBlur = 0;
       }
 
-      function paintContenders(ctx) {
-        ctx.save();
-        ctx.globalAlpha = pose.contenderGlow;
-        const glow = radial(ctx, 156, 230, [
-          [0, "rgba(255, 215, 140, .06)"],
-          [.37, "rgba(255, 215, 140, .26)"],
-          [1, "rgba(255, 215, 140, .08)"]
-        ]);
-        wedge(ctx, pose.divider - step / 2, 156, 229.5, glow);
-        wedge(ctx, pose.divider + step / 2, 156, 229.5, glow);
-        ctx.rotate(pose.divider);
-        ctx.beginPath();
-        ctx.moveTo(157, 0);
-        ctx.lineTo(201, 0);
-        ctx.strokeStyle = "#ffe1a0";
-        ctx.lineWidth = 1.3;
-        ctx.stroke();
-        ctx.restore();
-      }
-
       function paintBall(ctx) {
         const x = Math.cos(pose.ballAngle) * pose.radius;
         const y = Math.sin(pose.ballAngle) * pose.radius;
@@ -854,7 +830,6 @@
 
         paintHub(context);
         if (pose.winner !== null) paintWinner(context);
-        else if (pose.contenderGlow > 0) paintContenders(context);
         paintBall(context);
       }
 
@@ -895,106 +870,16 @@
         return word[0] % count;
       }
 
-      // Landing paths are expressed in sector widths relative to the winning pocket.
-      // Every path ends at the winning center with the ball resting on the pocket floor.
-      const direct = [
-        { time: 0, offset: 4.8, radius: trackRadius, lift: 0 },
-        { time: .17, offset: 2.35, radius: 220, lift: 4, roll: easeOut },
-        { time: .36, offset: .83, radius: 184, lift: 3, roll: easeOut, bounce: 5 },
-        { time: .49, offset: .55, radius: 177, lift: 0, bounce: 3 },
-        { time: .65, offset: .47, radius: 178, lift: 0, bounce: .9 },
-        { time: .76, offset: .20, radius: 181, lift: 0, bounce: 4 },
-        { time: .89, offset: -.10, radius: 174, lift: 0, bounce: 2 },
-        { time: 1, offset: 0, radius: pocketRadius, lift: 0 }
+      // Vary the travel in pocket widths, braking, and drop without changing the result.
+      const landingProfiles = [
+        { pockets: 9.7, brake: 2.62, dropTime: .58, rebound: 0, hopHeight: 7 },
+        { pockets: 10.7, brake: 2.53, dropTime: .50, rebound: 5, hopHeight: 10 },
+        { pockets: 9.55, brake: 2.85, dropTime: .57, rebound: 16, hopHeight: 8.8 },
+        { pockets: 12.6, brake: 2.43, dropTime: .45, rebound: 3, hopHeight: 12 },
+        { pockets: 9.3, brake: 2.82, dropTime: .51, rebound: 0, hopHeight: 5.6 },
+        { pockets: 11.5, brake: 2.56, dropTime: .55, rebound: 10, hopHeight: 7.5 },
+        { pockets: 10.2, brake: 2.71, dropTime: .43, rebound: 7, hopHeight: 13 }
       ];
-
-      const spill = [
-        { time: 0, offset: 4.8, radius: trackRadius, lift: 0 },
-        { time: .17, offset: 2.45, radius: 220, lift: 4, roll: easeOut },
-        { time: .34, offset: 1.08, radius: 184, lift: 2, roll: easeOut, bounce: 6 },
-        { time: .46, offset: .93, radius: 178, lift: 0, bounce: 2.5 },
-        { time: .54, offset: .90, radius: 178, lift: 0 },
-        { time: .65, offset: .55, radius: 180, lift: 0, bounce: 3.8 },
-        { time: .75, offset: .51, radius: 179, lift: 0, bounce: .8 },
-        { time: .86, offset: .17, radius: 180, lift: 0, bounce: 5.5 },
-        { time: .94, offset: -.07, radius: 175, lift: 0, bounce: 1.7 },
-        { time: 1, offset: 0, radius: pocketRadius, lift: 0 }
-      ];
-
-      const ricochet = [
-        { time: 0, offset: 4.8, radius: trackRadius, lift: 0 },
-        { time: .17, offset: 2.20, radius: 220, lift: 5, roll: easeOut },
-        { time: .33, offset: .60, radius: 195, lift: 2, roll: easeOut, bounce: 5 },
-        { time: .44, offset: -.79, radius: 181, lift: 0, bounce: 6 },
-        { time: .53, offset: -.90, radius: 178, lift: 0, bounce: 1.4 },
-        { time: .59, offset: -.87, radius: 177, lift: 0 },
-        { time: .69, offset: -.53, radius: 180, lift: 0, bounce: 3 },
-        { time: .78, offset: -.49, radius: 179, lift: 0, bounce: .8 },
-        { time: .88, offset: -.08, radius: 178, lift: 0, bounce: 5 },
-        { time: .95, offset: .055, radius: 176, lift: 0, bounce: 1.2 },
-        { time: 1, offset: 0, radius: pocketRadius, lift: 0 }
-      ];
-
-      // The ball drops, rebounds up the slope, then comes back down to the divider.
-      const railRebound = [
-        { time: 0, offset: 4.8, radius: trackRadius, lift: 0 },
-        { time: .15, offset: 2.50, radius: 223, lift: 3, roll: easeOut },
-        { time: .29, offset: 1.18, radius: 188, lift: 2, roll: easeOut, bounce: 6 },
-        { time: .43, offset: .74, radius: 225, lift: 5, bounce: 12 },
-        { time: .54, offset: .59, radius: 212, lift: 2, bounce: 3 },
-        { time: .67, offset: .51, radius: 180, lift: 0, bounce: 5 },
-        { time: .77, offset: .48, radius: 178, lift: 0, bounce: 1 },
-        { time: .87, offset: -.18, radius: 173, lift: 0, bounce: 5 },
-        { time: .95, offset: .04, radius: 176, lift: 0, bounce: 1 },
-        { time: 1, offset: 0, radius: pocketRadius, lift: 0 }
-      ];
-
-      // Several quick skips carry the ball two pockets past the result.
-      const longSkip = [
-        { time: 0, offset: 4.8, radius: trackRadius, lift: 0 },
-        { time: .14, offset: 2.50, radius: 226, lift: 4, roll: easeOut },
-        { time: .29, offset: .92, radius: 190, lift: 3, roll: easeOut, bounce: 8 },
-        { time: .41, offset: -.74, radius: 182, lift: 1, bounce: 8 },
-        { time: .52, offset: -1.77, radius: 177, lift: 0, bounce: 5 },
-        { time: .61, offset: -1.45, radius: 178, lift: 0, bounce: 2 },
-        { time: .70, offset: -.76, radius: 181, lift: 0, bounce: 6 },
-        { time: .77, offset: -.53, radius: 177, lift: 0, bounce: 2 },
-        { time: .85, offset: -.47, radius: 179, lift: 0, bounce: 1 },
-        { time: .94, offset: .06, radius: 175, lift: 0, bounce: 3 },
-        { time: 1, offset: 0, radius: pocketRadius, lift: 0 }
-      ];
-
-      // The ball hesitates at the dividers on both sides of the winner.
-      const doubleFeint = [
-        { time: 0, offset: 4.8, radius: trackRadius, lift: 0 },
-        { time: .16, offset: 2.45, radius: 220, lift: 4, roll: easeOut },
-        { time: .31, offset: 1.01, radius: 184, lift: 2, roll: easeOut, bounce: 6 },
-        { time: .43, offset: .53, radius: 178, lift: 0, bounce: 4 },
-        { time: .54, offset: .49, radius: 177, lift: 0, bounce: 1 },
-        { time: .65, offset: -.89, radius: 180, lift: 0, bounce: 9 },
-        { time: .71, offset: -.94, radius: 177, lift: 0, bounce: 1 },
-        { time: .81, offset: -.53, radius: 180, lift: 0, bounce: 3 },
-        { time: .89, offset: -.47, radius: 179, lift: 0, bounce: 1 },
-        { time: .96, offset: .08, radius: 175, lift: 0, bounce: 4 },
-        { time: 1, offset: 0, radius: pocketRadius, lift: 0 }
-      ];
-
-      // Small alternating hops keep the ball on the same divider longer.
-      const dividerRock = [
-        { time: 0, offset: 4.8, radius: trackRadius, lift: 0 },
-        { time: .16, offset: 2.45, radius: 224, lift: 4, roll: easeOut },
-        { time: .33, offset: .96, radius: 192, lift: 2, roll: easeOut, bounce: 5 },
-        { time: .43, offset: .59, radius: 181, lift: 0, bounce: 4 },
-        { time: .52, offset: .40, radius: 178, lift: 0, bounce: 2 },
-        { time: .61, offset: .61, radius: 181, lift: 0, bounce: 2 },
-        { time: .70, offset: .44, radius: 177, lift: 0, bounce: 1.5 },
-        { time: .78, offset: .55, radius: 179, lift: 0, bounce: 1 },
-        { time: .87, offset: .33, radius: 177, lift: 0, bounce: 2 },
-        { time: .95, offset: -.05, radius: 176, lift: 0, bounce: 1 },
-        { time: 1, offset: 0, radius: pocketRadius, lift: 0 }
-      ];
-
-      const landingPaths = [direct, spill, ricochet, railRebound, longSkip, doubleFeint, dividerRock];
       const reveals = ["pop", "turn", "halo"];
 
       // Integrate a short launch ramp and a smooth deceleration to obtain distance.
@@ -1020,28 +905,52 @@
         return spin.startWheel + spin.wheelTravel * travel(time / spin.duration, .075, 2.45, 0);
       }
 
-      function landingAt(spin, time) {
-        const keys = spin.landing;
-        let index = 1;
-        while (index < keys.length - 1 && time > keys[index].time) index++;
-        const from = keys[index - 1];
-        const to = keys[index];
-        const part = (time - from.time) / (to.time - from.time);
-        const offset = spin.direction * interpolate(from.offset, to.offset, (to.roll || smooth)(part));
-        const winningAngle = pose.wheelAngle + sectorAngle(spin.winner);
-        pose.ballAngle = winningAngle + offset * step;
+      function crossingAt(landing, offset) {
+        return 1 - Math.pow(offset / landing.pockets, 1 / landing.brake);
+      }
 
-        const radialProgress = index === 1 ? part * part : smooth(part);
-        pose.radius = interpolate(from.radius, to.radius, radialProgress);
-        pose.lift = interpolate(from.lift, to.lift, smooth(part));
-        if (to.bounce) pose.lift += to.bounce * Math.sin(part * Math.PI);
+      function slopeRadius(landing, progress) {
+        const descent = Math.min(1, progress / landing.dropTime);
+        return interpolate(trackRadius, pocketMouthRadius, smooth(descent));
+      }
 
-        // Light both contenders as the ball reaches their divider inside the pockets.
-        const dividerOffset = Math.floor(offset) + .5;
-        const proximity = Math.max(0, 1 - Math.abs(offset - dividerOffset) / .23);
-        const insidePockets = Math.max(0, Math.min(1, (193 - pose.radius) / 14));
-        pose.divider = winningAngle + dividerOffset * step;
-        pose.contenderGlow = smooth(proximity * insidePockets);
+      function dividerHops(landing, landingDuration) {
+        const hops = [];
+        for (let divider = Math.floor(landing.pockets - .5) + .5; divider >= .5; divider--) {
+          const start = crossingAt(landing, divider);
+          if (slopeRadius(landing, start) > dividerTipRadius + 4) continue;
+
+          // Shorten and lower each hop as the ball loses speed across the dividers.
+          const strength = Math.pow(1 - start, (landing.brake - 1) / 2);
+          const next = crossingAt(landing, Math.max(0, divider - 1));
+          const airtime = Math.min((next - start) * .9, (.09 + .16 * strength) / landingDuration);
+          hops.push({ start: start, end: start + airtime, height: landing.hopHeight * strength });
+        }
+        return hops;
+      }
+
+      function landingAt(spin, progress) {
+        const landing = spin.landing;
+        // One braking curve carries the ball through every pocket boundary.
+        const offset = landing.pockets * Math.pow(1 - progress, landing.brake);
+        pose.ballAngle = pose.wheelAngle + sectorAngle(spin.winner) + spin.direction * offset * step;
+
+        // The ball crosses the mouths of neighboring pockets and rolls deeper into the last one.
+        const withinPocket = Math.max(0, (progress - spin.captureAt) / (1 - spin.captureAt));
+        const bankProgress = (progress / landing.dropTime - .25) / .4;
+        const rebound = bankProgress > 0 && bankProgress < 1
+          ? landing.rebound * Math.pow(Math.sin(bankProgress * Math.PI), 2) : 0;
+        pose.radius = slopeRadius(landing, progress)
+          - (pocketMouthRadius - pocketRadius) * smooth(withinPocket) + rebound;
+        pose.lift = rebound * .52;
+
+        const hop = spin.hops.find(function (arc) { return progress >= arc.start && progress < arc.end; });
+        if (hop) {
+          const flight = (progress - hop.start) / (hop.end - hop.start);
+          const lift = hop.height * 4 * flight * (1 - flight);
+          pose.radius += lift * .35;
+          pose.lift += lift;
+        }
       }
 
       function finish(spin) {
@@ -1050,7 +959,6 @@
         pose.radius = pocketRadius;
         pose.lift = 0;
         pose.winner = spin.winner;
-        pose.contenderGlow = 0;
         render();
 
         const number = numbers[spin.winner];
@@ -1080,11 +988,12 @@
         pose.winner = null;
 
         const winner = randomIndex(numbers.length);
-        const availableLandings = landingPaths.filter(function (path) { return path !== previousLanding; });
+        const availableLandings = landingProfiles.filter(function (profile) { return profile !== previousLanding; });
         const landing = availableLandings[randomIndex(availableLandings.length)];
         const direction = randomIndex(2) === 0 ? 1 : -1;
         const entryAt = 4.9 + Math.random() * .7;
-        const duration = entryAt + 2.55 + Math.random() * .4;
+        const landingDuration = 2.55 + Math.random() * .4;
+        const duration = entryAt + landingDuration;
         const spin = {
           winner: winner,
           landing: landing,
@@ -1107,15 +1016,15 @@
         }
 
         previousLanding = landing;
+        spin.captureAt = crossingAt(landing, .5);
+        spin.hops = dividerHops(landing, landingDuration);
         const entryWheel = wheelAt(spin, entryAt);
-        const entryBall = entryWheel + sectorAngle(winner) + direction * landing[0].offset * step;
+        const entryBall = entryWheel + sectorAngle(winner) + direction * landing.pockets * step;
         spin.ballTravel = wrap(direction * (spin.startBall - entryBall)) + (7 + randomIndex(3)) * turn;
 
-        // Match the speed at the handoff from the outer track to the first landing segment.
-        const first = landing[1];
-        const entryWheelSpeed = direction * (wheelAt(spin, entryAt + .001) - entryWheel) / .001;
-        const entryBallSpeed = (landing[0].offset - first.offset) * step * 2
-          / (first.time * (duration - entryAt)) - entryWheelSpeed;
+        // Match the ball's speed where it leaves the track and begins its descent.
+        const entryWheelSpeed = direction * (wheelAt(spin, entryAt + .001) - wheelAt(spin, entryAt - .001)) / .002;
+        const entryBallSpeed = landing.pockets * landing.brake * step / landingDuration - entryWheelSpeed;
         const coastFraction = entryBallSpeed * entryAt * (1 - .105 / 2) / spin.ballTravel;
         let startTime;
 
@@ -1134,7 +1043,7 @@
             pose.radius = interpolate(spin.startRadius, trackRadius, smooth(Math.min(1, time / .68)));
             pose.lift = 0;
           } else {
-            landingAt(spin, (time - entryAt) / (duration - entryAt));
+            landingAt(spin, (time - entryAt) / landingDuration);
           }
           render();
           window.requestAnimationFrame(frame);
